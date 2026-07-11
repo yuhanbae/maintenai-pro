@@ -1,0 +1,46 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+html.dark {
+  color-scheme: dark;
+}
+
+body {
+  @apply bg-white text-ink-light dark:bg-void dark:text-ink transition-colors duration-150;
+}
+
+/* Signature element: a thin left-edge "status rail" on panels/rows, echoing
+   an HMI annunciator strip. Color communicates equipment health at a glance
+   without needing to read text — set via data-status. */
+.status-rail {
+  position: relative;
+}
+.status-rail::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  border-radius: 2px 0 0 2px;
+  background: var(--rail-color, theme("colors.ink.muted"));
+}
+.status-rail[data-status="operational"] { --rail-color: theme("colors.signal.green"); }
+.status-rail[data-status="degraded"]   { --rail-color: theme("colors.signal.amber"); }
+.status-rail[data-status="down"]       { --rail-color: theme("colors.signal.red"); }
+.status-rail[data-status="maintenance"]{ --rail-color: theme("colors.signal.cyan"); }
+
+::selection {
+  background: theme("colors.signal.cyan");
+  color: theme("colors.void");
+}
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

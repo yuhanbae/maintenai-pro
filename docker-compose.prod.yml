@@ -1,0 +1,66 @@
+# Production overlay. Use alongside the base file:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#
+# Differences from the dev compose file:
+#  - No source bind-mounts (images are self-contained; rebuild to deploy)
+#  - uvicorn without --reload, running behind gunicorn's process manager
+#  - Resource limits so one runaway container can't starve the host
+#  - Healthchecks wired to `restart: unless-stopped` for self-recovery
+#  - Nginx mounts a TLS cert directory (see docs/DEPLOYMENT.md for Certbot setup)
+
+services:
+  backend:
+    volumes: []
+    command: gunicorn app.main:app -k uvicorn.workers.UvicornWorker -w 4 -b 0.0.0.0:8000 --timeout 60 --access-logfile - --error-logfile -
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 2G
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  celery_worker:
+    volumes: []
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 2G
+
+  celery_beat:
+    volumes: []
+
+  frontend:
+    volumes: []
+    environment:
+      NODE_ENV: production
+    command: sh -c "npm run build && npm run start"
+    deploy:
+      resources:
+        limits:
+          cpus: "1"
+          memory: 1G
+
+  nginx:
+    volumes:
+      - ./nginx/nginx.prod.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/certs:/etc/nginx/certs:ro
+      - certbot_webroot:/var/www/certbot:ro
+    ports:
+      - "80:80"
+      - "443:443"
+
+  certbot:
+    image: certbot/certbot:latest
+    volumes:
+      - ./nginx/certs:/etc/letsencrypt
+      - certbot_webroot:/var/www/certbot
+    entrypoint: >
+      sh -c "trap exit TERM; while :; do certbot renew --webroot -w /var/www/certbot; sleep 12h; done"
+
+volumes:
+  certbot_webroot:
