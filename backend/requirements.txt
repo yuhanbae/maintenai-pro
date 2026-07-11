@@ -33,5 +33,5 @@ pillow==10.4.0
 pytesseract==0.3.13
 reportlab==4.2.2
 tenacity==9.0.0
-pytest==8.3.3
+pytest==9.1.1
 pytest-asyncio==0.24.0
